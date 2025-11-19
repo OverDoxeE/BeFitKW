@@ -1,0 +1,38 @@
+﻿@{
+    ViewData["Title"] = "Formularz";
+}
+
+<h1>Formularz</h1>
+
+@if (ViewBag.Message != null)
+{
+    <div style="border:1px solid #ccc; padding:10px; margin-bottom:15px;">
+        <p><strong>@ViewBag.Message</strong></p>
+
+        <p>Odebrane dane:</p>
+        <ul>
+            <li>Pole 1: @ViewBag.Field1</li>
+            <li>Pole 2: @ViewBag.Field2</li>
+            <li>Pole 3: @ViewBag.Field3</li>
+        </ul>
+    </div>
+}
+
+<form asp-action="Submit" method="post">
+    <div>
+        <label for="field1">Pole 1:</label>
+        <input type="text" id="field1" name="field1" />
+    </div>
+
+    <div>
+        <label for="field2">Pole 2:</label>
+        <input type="text" id="field2" name="field2" />
+    </div>
+
+    <div>
+        <label for="field3">Pole 3:</label>
+        <input type="text" id="field3" name="field3" />
+    </div>
+
+    <button type="submit">Wyślij</button>
+</form>

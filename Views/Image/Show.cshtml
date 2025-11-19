@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Show Image";
+    var imageName = ViewBag.ImageName as string;
+}
+
+<h1>Show Image</h1>
+
+@if (string.IsNullOrEmpty(imageName))
+{
+    <p>Parameter cannot be null <code>name</code>.</p>
+}
+else
+{
+    <p>Parameter <code>name</code> = @imageName</p>
+
+    <img src="~/images/@imageName" alt="Image @imageName" style="max-width:400px;" />
+}
