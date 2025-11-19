@@ -6,14 +6,12 @@ namespace BeFit.Models
     {
         public int Id { get; set; }
 
-        [Display(Name = "Start treningu")]
+        [Display(Name = "Początek treningu")]
         public DateTime StartTime { get; set; }
 
         [Display(Name = "Koniec treningu")]
         public DateTime EndTime { get; set; }
 
-        // Na razie NIE łączymy z użytkownikiem (zgodnie z treścią).
-        // Jeden trening może mieć wiele ćwiczeń:
         public ICollection<SessionExercise> SessionExercises { get; set; } = new List<SessionExercise>();
     }
 }
