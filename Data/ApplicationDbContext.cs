@@ -1,17 +1,18 @@
-﻿using Microsoft.EntityFrameworkCore;
-using BeFit.Models;
+﻿using BeFit.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeFit.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext<AppUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
 
-        public DbSet<ExerciseType> ExerciseTypes { get; set; }
-        public DbSet<TrainingSession> TrainingSessions { get; set; }
-        public DbSet<SessionExercise> SessionExercises { get; set; }
+        public DbSet<ExerciseType> ExerciseTypes { get; set; } = default!;
+        public DbSet<TrainingSession> TrainingSessions { get; set; } = default!;
+        public DbSet<SessionExercise> SessionExercises { get; set; } = default!;
     }
 }
