@@ -103,7 +103,7 @@ namespace BeFit.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("AppUserId")
+                    b.Property<string>("CreatedById")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -115,7 +115,7 @@ namespace BeFit.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppUserId");
+                    b.HasIndex("CreatedById");
 
                     b.ToTable("TrainingSessions");
                 });
@@ -254,7 +254,8 @@ namespace BeFit.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("AppUserId")
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ExerciseTypeId")
@@ -274,7 +275,7 @@ namespace BeFit.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppUserId");
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("ExerciseTypeId");
 
@@ -285,13 +286,13 @@ namespace BeFit.Migrations
 
             modelBuilder.Entity("BeFit.Models.TrainingSession", b =>
                 {
-                    b.HasOne("BeFit.Models.AppUser", "AppUser")
+                    b.HasOne("BeFit.Models.AppUser", "CreatedBy")
                         .WithMany("TrainingSessions")
-                        .HasForeignKey("AppUserId")
+                        .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("AppUser");
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -347,9 +348,11 @@ namespace BeFit.Migrations
 
             modelBuilder.Entity("SessionExercise", b =>
                 {
-                    b.HasOne("BeFit.Models.AppUser", null)
+                    b.HasOne("BeFit.Models.AppUser", "CreatedBy")
                         .WithMany("SessionExercises")
-                        .HasForeignKey("AppUserId");
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("BeFit.Models.ExerciseType", "ExerciseType")
                         .WithMany("SessionExercises")
@@ -362,6 +365,8 @@ namespace BeFit.Migrations
                         .HasForeignKey("TrainingSessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreatedBy");
 
                     b.Navigation("ExerciseType");
 

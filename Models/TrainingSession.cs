@@ -12,10 +12,8 @@ namespace BeFit.Models
 
         [Display(Name = "Koniec treningu")]
         public DateTime EndTime { get; set; }
-
-        public string AppUserId { get; set; } = string.Empty;
-        public AppUser AppUser { get; set; } = null!;
-
+        public string CreatedById { get; set; }
+        public AppUser CreatedBy { get; set; }
         public ICollection<SessionExercise> SessionExercises { get; set; } = new List<SessionExercise>();
     }
 }

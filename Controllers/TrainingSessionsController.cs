@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using BeFit.Data;
 using BeFit.Models;
+using System.Security.Claims;
 
 namespace BeFit.Controllers
 {
@@ -17,11 +18,19 @@ namespace BeFit.Controllers
             _context = context;
         }
 
+        private string GetUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        }
+
         // GET: TrainingSessions
         public async Task<IActionResult> Index()
         {
+            var userId = GetUserId();
+
             return View(await _context.TrainingSessions
-                .OrderBy(t => t.StartTime)
+                .Where(ts => ts.CreatedById == userId)
+                .OrderBy(ts => ts.StartTime)
                 .ToListAsync());
         }
 
@@ -43,25 +52,35 @@ namespace BeFit.Controllers
         // GET: TrainingSessions/Create
         public IActionResult Create()
         {
-            return View();
+            return View(new TrainingSessionDTO());
         }
 
         // POST: TrainingSessions/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("StartTime,EndTime")] TrainingSession trainingSession)
+        public async Task<IActionResult> Create([Bind("Id,StartTime,EndTime")] TrainingSessionDTO dto)
         {
-            if (trainingSession.EndTime <= trainingSession.StartTime)
-                ModelState.AddModelError("EndTime", "Koniec sesji musi być później niż początek.");
-
-            if (ModelState.IsValid)
+            if (dto.EndTime <= dto.StartTime)
             {
-                _context.Add(trainingSession);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError("EndTime", "Koniec sesji musi być później niż początek.");
             }
 
-            return View(trainingSession);
+            if (!ModelState.IsValid)
+            {
+                return View(dto);
+            }
+
+            var trainingSession = new TrainingSession
+            {
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime,
+                CreatedById = GetUserId()
+            };
+
+            _context.TrainingSessions.Add(trainingSession);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: TrainingSessions/Edit/5

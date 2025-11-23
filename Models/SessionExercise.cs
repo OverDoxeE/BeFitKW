@@ -23,4 +23,8 @@ public class SessionExercise
 
     [Display(Name = "Powtórzeń w serii")]
     public int Reps { get; set; }
+
+    public string CreatedById { get; set; } = null!;
+    public AppUser CreatedBy { get; set; } = null!;
+
 }

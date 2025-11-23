@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BeFit.Data;
 using BeFit.Models;
+using System.Security.Claims;
 
 namespace BeFit.Controllers
 {
@@ -19,12 +20,20 @@ namespace BeFit.Controllers
             _context = context;
         }
 
+        private string GetUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        }
+
         // GET: SessionExercises
         public async Task<IActionResult> Index()
         {
+            var userId = GetUserId();
+
             var applicationDbContext = _context.SessionExercises
-                .Include(s => s.ExerciseType)
-                .Include(s => s.TrainingSession);
+                .Where(se => se.CreatedById == userId)
+                .Include(se => se.ExerciseType)
+                .Include(se => se.TrainingSession);
 
             return View(await applicationDbContext.ToListAsync());
         }
@@ -66,23 +75,35 @@ namespace BeFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             [Bind("Id,TrainingSessionId,ExerciseTypeId,Weight,Sets,Reps")]
-            SessionExercise sessionExercise)
+            SessionExerciseDTO dto)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                _context.Add(sessionExercise);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                ViewData["ExerciseTypeId"] =
+                    new SelectList(_context.ExerciseTypes, "Id", "Name", dto.ExerciseTypeId);
+
+                ViewData["TrainingSessionId"] =
+                    new SelectList(_context.TrainingSessions, "Id", "StartTime", dto.TrainingSessionId);
+
+                return View(dto);
             }
 
-            ViewData["ExerciseTypeId"] =
-                new SelectList(_context.ExerciseTypes, "Id", "Name", sessionExercise.ExerciseTypeId);
+            var sessionExercise = new SessionExercise
+            {
+                TrainingSessionId = dto.TrainingSessionId,
+                ExerciseTypeId = dto.ExerciseTypeId,
+                Weight = dto.Weight,
+                Sets = dto.Sets,
+                Reps = dto.Reps,
+                CreatedById = GetUserId()
+            };
 
-            ViewData["TrainingSessionId"] =
-                new SelectList(_context.TrainingSessions, "Id", "StartTime", sessionExercise.TrainingSessionId);
+            _context.SessionExercises.Add(sessionExercise);
+            await _context.SaveChangesAsync();
 
-            return View(sessionExercise);
+            return RedirectToAction(nameof(Index));
         }
+
 
         // GET: SessionExercises/Edit/5
         public async Task<IActionResult> Edit(int? id)
