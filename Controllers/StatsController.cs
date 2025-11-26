@@ -28,7 +28,7 @@ namespace BeFit.Controllers
             var fourWeeksAgo = DateTime.Today.AddDays(-28);
 
             var stats = await _context.SessionExercises
-                .Where(se => se.TrainingSession.CreatedById == userId)    // ❗ Filtr użytkownika
+                .Where(se => se.TrainingSession.CreatedById == userId)
                 .Where(se => se.TrainingSession.StartTime >= fourWeeksAgo)
                 .GroupBy(se => se.ExerciseType.Name)
                 .Select(g => new ExerciseStats
