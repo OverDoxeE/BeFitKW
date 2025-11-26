@@ -8,9 +8,11 @@ using Microsoft.EntityFrameworkCore;
 using BeFit.Data;
 using BeFit.Models;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace BeFit.Controllers
 {
+    [Authorize]
     public class SessionExercisesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -42,19 +44,17 @@ namespace BeFit.Controllers
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
-            {
                 return NotFound();
-            }
+
+            var userId = GetUserId();
 
             var sessionExercise = await _context.SessionExercises
                 .Include(s => s.ExerciseType)
                 .Include(s => s.TrainingSession)
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .FirstOrDefaultAsync(m => m.Id == id && m.CreatedById == userId);
 
             if (sessionExercise == null)
-            {
                 return NotFound();
-            }
 
             return View(sessionExercise);
         }
@@ -62,12 +62,17 @@ namespace BeFit.Controllers
         // GET: SessionExercises/Create
         public IActionResult Create()
         {
-            ViewData["ExerciseTypeId"] = new SelectList(_context.ExerciseTypes, "Id", "Name");
+            var userId = GetUserId();
+
+            ViewData["ExerciseTypeId"] =
+                new SelectList(_context.ExerciseTypes, "Id", "Name");
 
             ViewData["TrainingSessionId"] =
-                new SelectList(_context.TrainingSessions, "Id", "StartTime");
+                new SelectList(_context.TrainingSessions
+                    .Where(ts => ts.CreatedById == userId),
+                    "Id", "StartTime");
 
-            return View();
+            return View(new SessionExerciseDTO());
         }
 
         // POST: SessionExercises/Create
@@ -79,11 +84,15 @@ namespace BeFit.Controllers
         {
             if (!ModelState.IsValid)
             {
+                var userId = GetUserId();
+
                 ViewData["ExerciseTypeId"] =
                     new SelectList(_context.ExerciseTypes, "Id", "Name", dto.ExerciseTypeId);
 
                 ViewData["TrainingSessionId"] =
-                    new SelectList(_context.TrainingSessions, "Id", "StartTime", dto.TrainingSessionId);
+                    new SelectList(_context.TrainingSessions
+                        .Where(ts => ts.CreatedById == userId),
+                        "Id", "StartTime", dto.TrainingSessionId);
 
                 return View(dto);
             }
@@ -104,26 +113,27 @@ namespace BeFit.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-
         // GET: SessionExercises/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
-            {
                 return NotFound();
-            }
 
-            var sessionExercise = await _context.SessionExercises.FindAsync(id);
+            var userId = GetUserId();
+
+            var sessionExercise = await _context.SessionExercises
+                .FirstOrDefaultAsync(se => se.Id == id && se.CreatedById == userId);
+
             if (sessionExercise == null)
-            {
                 return NotFound();
-            }
 
             ViewData["ExerciseTypeId"] =
                 new SelectList(_context.ExerciseTypes, "Id", "Name", sessionExercise.ExerciseTypeId);
 
             ViewData["TrainingSessionId"] =
-                new SelectList(_context.TrainingSessions, "Id", "StartTime", sessionExercise.TrainingSessionId);
+                new SelectList(_context.TrainingSessions
+                    .Where(ts => ts.CreatedById == userId),
+                    "Id", "StartTime", sessionExercise.TrainingSessionId);
 
             return View(sessionExercise);
         }
@@ -137,57 +147,57 @@ namespace BeFit.Controllers
             SessionExercise sessionExercise)
         {
             if (id != sessionExercise.Id)
-            {
                 return NotFound();
-            }
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(sessionExercise);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!SessionExerciseExists(sessionExercise.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
+                var userIdInvalid = GetUserId();
+
+                ViewData["ExerciseTypeId"] =
+                    new SelectList(_context.ExerciseTypes, "Id", "Name", sessionExercise.ExerciseTypeId);
+
+                ViewData["TrainingSessionId"] =
+                    new SelectList(_context.TrainingSessions
+                        .Where(ts => ts.CreatedById == userIdInvalid),
+                        "Id", "StartTime", sessionExercise.TrainingSessionId);
+
+                return View(sessionExercise);
             }
 
-            ViewData["ExerciseTypeId"] =
-                new SelectList(_context.ExerciseTypes, "Id", "Name", sessionExercise.ExerciseTypeId);
+            var userId = GetUserId();
 
-            ViewData["TrainingSessionId"] =
-                new SelectList(_context.TrainingSessions, "Id", "StartTime", sessionExercise.TrainingSessionId);
+            var existing = await _context.SessionExercises
+                .FirstOrDefaultAsync(se => se.Id == id && se.CreatedById == userId);
 
-            return View(sessionExercise);
+            if (existing == null)
+                return NotFound();
+
+            existing.TrainingSessionId = sessionExercise.TrainingSessionId;
+            existing.ExerciseTypeId = sessionExercise.ExerciseTypeId;
+            existing.Weight = sessionExercise.Weight;
+            existing.Sets = sessionExercise.Sets;
+            existing.Reps = sessionExercise.Reps;
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: SessionExercises/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
-            {
                 return NotFound();
-            }
+
+            var userId = GetUserId();
 
             var sessionExercise = await _context.SessionExercises
                 .Include(s => s.ExerciseType)
                 .Include(s => s.TrainingSession)
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .FirstOrDefaultAsync(m => m.Id == id && m.CreatedById == userId);
 
             if (sessionExercise == null)
-            {
                 return NotFound();
-            }
 
             return View(sessionExercise);
         }
@@ -197,13 +207,17 @@ namespace BeFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var sessionExercise = await _context.SessionExercises.FindAsync(id);
+            var userId = GetUserId();
+
+            var sessionExercise = await _context.SessionExercises
+                .FirstOrDefaultAsync(se => se.Id == id && se.CreatedById == userId);
+
             if (sessionExercise != null)
             {
                 _context.SessionExercises.Remove(sessionExercise);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 

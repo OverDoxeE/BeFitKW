@@ -2,9 +2,12 @@
 using BeFit.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace BeFit.Controllers
 {
+    [Authorize]
     public class StatsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -14,11 +17,18 @@ namespace BeFit.Controllers
             _context = context;
         }
 
+        private string GetUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        }
+
         public async Task<IActionResult> Index()
         {
+            var userId = GetUserId();
             var fourWeeksAgo = DateTime.Today.AddDays(-28);
 
             var stats = await _context.SessionExercises
+                .Where(se => se.TrainingSession.CreatedById == userId)    // ❗ Filtr użytkownika
                 .Where(se => se.TrainingSession.StartTime >= fourWeeksAgo)
                 .GroupBy(se => se.ExerciseType.Name)
                 .Select(g => new ExerciseStats

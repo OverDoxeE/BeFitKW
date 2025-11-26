@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 using BeFit.Data;
 using BeFit.Models;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace BeFit.Controllers
 {
+    [Authorize]
     public class TrainingSessionsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -28,10 +30,12 @@ namespace BeFit.Controllers
         {
             var userId = GetUserId();
 
-            return View(await _context.TrainingSessions
+            var sessions = await _context.TrainingSessions
                 .Where(ts => ts.CreatedById == userId)
                 .OrderBy(ts => ts.StartTime)
-                .ToListAsync());
+                .ToListAsync();
+
+            return View(sessions);
         }
 
         // GET: TrainingSessions/Details/5
@@ -40,8 +44,10 @@ namespace BeFit.Controllers
             if (id == null)
                 return NotFound();
 
+            var userId = GetUserId();
+
             var session = await _context.TrainingSessions
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .FirstOrDefaultAsync(m => m.Id == id && m.CreatedById == userId);
 
             if (session == null)
                 return NotFound();
@@ -89,44 +95,56 @@ namespace BeFit.Controllers
             if (id == null)
                 return NotFound();
 
-            var session = await _context.TrainingSessions.FindAsync(id);
+            var userId = GetUserId();
+
+            var session = await _context.TrainingSessions
+                .FirstOrDefaultAsync(ts => ts.Id == id && ts.CreatedById == userId);
 
             if (session == null)
                 return NotFound();
 
-            return View(session);
+            var dto = new TrainingSessionDTO
+            {
+                Id = session.Id,
+                StartTime = session.StartTime,
+                EndTime = session.EndTime
+            };
+
+            return View(dto);
         }
 
         // POST: TrainingSessions/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,StartTime,EndTime")] TrainingSession trainingSession)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,StartTime,EndTime")] TrainingSessionDTO dto)
         {
-            if (id != trainingSession.Id)
+            if (id != dto.Id)
                 return NotFound();
 
-            if (trainingSession.EndTime <= trainingSession.StartTime)
-                ModelState.AddModelError("EndTime", "Koniec sesji musi być później niż początek.");
-
-            if (ModelState.IsValid)
+            if (dto.EndTime <= dto.StartTime)
             {
-                try
-                {
-                    _context.Update(trainingSession);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!TrainingSessionExists(trainingSession.Id))
-                        return NotFound();
-                    else
-                        throw;
-                }
-
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError("EndTime", "Koniec sesji musi być później niż początek.");
             }
 
-            return View(trainingSession);
+            if (!ModelState.IsValid)
+            {
+                return View(dto);
+            }
+
+            var userId = GetUserId();
+
+            var session = await _context.TrainingSessions
+                .FirstOrDefaultAsync(ts => ts.Id == id && ts.CreatedById == userId);
+
+            if (session == null)
+                return NotFound();
+
+            session.StartTime = dto.StartTime;
+            session.EndTime = dto.EndTime;
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: TrainingSessions/Delete/5
@@ -135,8 +153,10 @@ namespace BeFit.Controllers
             if (id == null)
                 return NotFound();
 
+            var userId = GetUserId();
+
             var session = await _context.TrainingSessions
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .FirstOrDefaultAsync(m => m.Id == id && m.CreatedById == userId);
 
             if (session == null)
                 return NotFound();
@@ -149,12 +169,17 @@ namespace BeFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var session = await _context.TrainingSessions.FindAsync(id);
+            var userId = GetUserId();
+
+            var session = await _context.TrainingSessions
+                .FirstOrDefaultAsync(ts => ts.Id == id && ts.CreatedById == userId);
 
             if (session != null)
+            {
                 _context.TrainingSessions.Remove(session);
+                await _context.SaveChangesAsync();
+            }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
