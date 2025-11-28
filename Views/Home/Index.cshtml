@@ -1,8 +1,64 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "BeFit – panel treningowy";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="hero text-center py-5">
+    <h1 class="display-4 mb-3">BeFit – panel treningowy</h1>
+    <p class="lead mb-4">
+        Zapisuj swoje sesje treningowe i śledź statystyki ćwiczeń.
+    </p>
+    <p>
+        <a class="btn btn-primary btn-lg me-2"
+           asp-controller="TrainingSessions" asp-action="Index">
+            Moje sesje treningowe
+        </a>
+        <a class="btn btn-outline-primary btn-lg"
+           asp-controller="Stats" asp-action="Index">
+            Statystyki
+        </a>
+    </p>
+</div>
+
+<div class="row text-center mt-5">
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Typy ćwiczeń</h5>
+                <p class="card-text">
+                    Zdefiniuj swoje ćwiczenia (np. przysiady, martwy ciąg, bieganie),
+                    żeby później łatwo wybierać je w sesjach.
+                </p>
+                <a asp-controller="ExerciseTypes" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    Przejdź do listy
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Sesje treningowe</h5>
+                <p class="card-text">
+                    Zapisuj swoje treningi z datą i krótką notatką – dzięki temu
+                    łatwo wrócisz do poprzednich planów.
+                </p>
+                <a asp-controller="TrainingSessions" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    Sesje treningowe
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Statystyki</h5>
+                <p class="card-text">
+                    Zobacz, które ćwiczenia wykonujesz najczęściej w ostatnich tygodniach.
+                </p>
+                <a asp-controller="Stats" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    Zobacz statystyki
+                </a>
+            </div>
+        </div>
+    </div>
 </div>
